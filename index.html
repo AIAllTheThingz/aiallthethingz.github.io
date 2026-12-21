@@ -45,6 +45,21 @@ nav a:first-child,nav a:last-child{grid-column:1/-1}
 footer{font-size:12px;flex-wrap:wrap;column-gap:16px}footer a{gap:6px}
 }
 @media(max-width:355px){nav{grid-template-columns:1fr}footer{flex-wrap:wrap}}
+#intro{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#030906;color:var(--green);border:0;padding:0;overflow:hidden;cursor:pointer;transition:opacity .28s}
+#intro[open]{display:grid;place-items:center}
+#intro::backdrop{background:transparent}
+#intro.leaving{opacity:0}
+html:has(#intro[open]){overflow:hidden}
+#rain{position:absolute;inset:0;mask-image:radial-gradient(ellipse at center,transparent 10%,#000 85%);overflow:hidden}
+#rain i{position:absolute;top:0;white-space:nowrap;writing-mode:vertical-rl;font:14px/1 monospace;letter-spacing:5px;color:#44ef7c;animation:fall linear infinite;mask-image:linear-gradient(transparent,#000)}
+#rain i::after{content:"1";color:white;text-shadow:0 0 8px #54ff87}
+@keyframes fall{from{transform:translateY(-100%)}to{transform:translateY(100vh)}}
+#terminal{position:relative;white-space:pre-wrap;width:min(90vw,39ch);height:10em;font:clamp(12px,3.9vw,22px)/2 Consolas,monospace;text-shadow:0 0 10px #1cff6655}
+#terminal::after{content:"_";animation:blink .65s steps(2,end) infinite}
+@keyframes blink{50%{opacity:0}}
+#intro button{position:absolute;bottom:6%;font:14px Consolas,monospace;padding:14px 18px}
+#intro button::before{content:none}
+@media(prefers-reduced-motion:reduce){#intro{transition:none}#rain i,#terminal::after{animation:none}}
 </style>
 </head>
 <body>
@@ -67,6 +82,11 @@ footer{font-size:12px;flex-wrap:wrap;column-gap:16px}footer a{gap:6px}
 </section>
 <footer>Featured project<a href="https://github.com/AIAllTheThingz/Engineering-Standards">Engineering Standards AI Governance ↗</a></footer>
 </main>
+<dialog id="intro" aria-label="Profile introduction">
+<div id="rain" aria-hidden="true"></div>
+<div id="terminal" aria-hidden="true"></div>
+<button type="button" autofocus>Skip intro ↗</button>
+</dialog>
 <script>
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 const control=document.querySelector('#motion'), reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -120,5 +140,46 @@ reduced.onchange=()=>{paused=reduced.matches;update()};
 document.addEventListener('visibilitychange',update);
 window.addEventListener('resize',resize);
 resize();update();
+
+// The terminal is decorative. Leave the profile accessible without scripts or storage.
+function playIntro(){
+ const dialog=document.querySelector('#intro');
+ if(reduced.matches || !dialog.showModal) return;
+ try{
+  if(sessionStorage.getItem('mz-intro-v1')) return;
+  sessionStorage.setItem('mz-intro-v1','1');
+ }catch{return}
+ const rain=document.querySelector('#rain'), terminal=document.querySelector('#terminal');
+ for(let i=0;i<Math.min(120,innerWidth/17);i++){
+  const drop=document.createElement('i');
+  drop.textContent=Array.from({length:14+Math.floor(Math.random()*22)},()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+  drop.style.left=(i*100/Math.min(120,innerWidth/17))+'%';
+  drop.style.animationDuration=(3+Math.random()*4)+'s';
+  drop.style.animationDelay=(-Math.random()*7)+'s';
+  drop.style.opacity=.15+Math.random()*.52;
+  rain.append(drop);
+ }
+ const text='> initializing connection...\n> identity verified\n> loading professional profile...\n\n> hello, friend.';
+ let tick,ending=false;
+ function finish(){
+  if(ending)return;
+  ending=true;
+  clearInterval(tick);
+  reduced.removeEventListener('change',finish);
+  dialog.classList.add('leaving');
+  setTimeout(()=>{dialog.close();dialog.remove()},reduced.matches?0:280);
+ }
+ dialog.onclick=finish;
+ dialog.oncancel=e=>{e.preventDefault();finish()};
+ reduced.addEventListener('change',finish);
+ dialog.showModal();
+ const start=performance.now();
+ tick=setInterval(()=>{
+  const elapsed=performance.now()-start;
+  terminal.textContent=text.slice(0,1+Math.floor(elapsed/21));
+  if(elapsed>=2620)finish();
+ },21);
+}
+playIntro();
 </script>
 </body></html>
