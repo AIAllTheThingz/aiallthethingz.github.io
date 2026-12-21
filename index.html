@@ -176,9 +176,9 @@ function playIntro(){
  const start=performance.now();
  tick=setInterval(()=>{
   const elapsed=performance.now()-start;
-  terminal.textContent=text.slice(0,1+Math.floor(elapsed/21));
-  if(elapsed>=2620)finish();
- },21);
+  terminal.textContent=text.slice(0,1+Math.floor(elapsed/25));
+  if(elapsed>=3220)finish();
+ },20);
 }
 playIntro();
 </script>
